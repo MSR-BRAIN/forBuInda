@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You</title>
+    <style>
+        /* CSS UNTUK TAMPILAN */
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden; /* Mencegah scrollbar */
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Kanvas untuk efek Matrix Rain */
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Container untuk Teks Utama */
+        #center-text {
+            position: relative;
+            z-index: 2;
+            color: #fff;
+            font-size: 5rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff0055, 0 0 20px #ff0055, 0 0 40px #ff0055;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            text-align: center;
+        }
+
+        /* Gaya Khusus untuk Hati */
+        .heart-shape {
+            position: relative;
+            width: 100px;
+            height: 90px;
+            animation: pulse 1s infinite;
+            display: none; /* Disembunyikan dulu */
+            margin: 0 auto;
+        }
+
+        .heart-shape:before,
+        .heart-shape:after {
+            position: absolute;
+            content: "";
+            left: 50px;
+            top: 0;
+            width: 50px;
+            height: 80px;
+            background: #ff0055;
+            border-radius: 50px 50px 0 0;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+            box-shadow: 0 0 20px #ff0080;
+        }
+
+        .heart-shape:after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+
+        .heart-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            font-size: 1.5rem;
+            color: white;
+            white-space: nowrap;
+            text-shadow: 0 0 5px #000;
+            font-weight: bold;
+            margin-top: 40px; /* Geser sedikit ke bawah hati */
+        }
+
+        /* Animasi Detak Jantung */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix"></canvas>
+
+    <div id="center-text"></div>
+
+    <script>
+        // --- BAGIAN 1: EFEK MATRIX RAIN ---
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        // Membuat canvas full screen
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Karakter yang akan jatuh (Angka & Huruf)
+        const katakana = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ💕';
+        const letters = katakana.split('');
+
+        const fontSize = 16;
+        const columns = canvas.width / fontSize; // Jumlah kolom
+
+        // Array untuk posisi y setiap kolom
+        const drops = [];
+        for (let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        // Fungsi menggambar hujan matrix
+        function drawMatrix() {
+            // Background hitam transparan untuk efek jejak (trail effect)
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#ff0055'; // Warna Pink Neon
+            ctx.font = fontSize + 'px arial';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                // Reset drop ke atas secara acak setelah keluar layar
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        // Menjalankan animasi matrix
+        setInterval(drawMatrix, 33);
+
+
+        // --- BAGIAN 2: SKENARIO TEKS (TIMELINE) ---
+        const textElement = document.getElementById('center-text');
+
+        // Fungsi helper untuk mengubah teks dengan delay
+        function showText(text, duration) {
+            return new Promise(resolve => {
+                textElement.style.opacity = '0'; // Fade out
+                setTimeout(() => {
+                    textElement.innerHTML = text; // Ganti teks (bisa HTML)
+                    textElement.style.opacity = '1'; // Fade in
+                    
+                    setTimeout(() => {
+                        resolve();
+                    }, duration);
+                }, 500); // Waktu transisi fade out
+            });
+        }
+
+        // Urutan Animasi (Async function)
+        async function startAnimation() {
+            // Tunggu sebentar di awal
+            await new Promise(r => setTimeout(r, 1000));
+
+            // Hitung Mundur
+            await showText("3", 1000);
+            await showText("2", 1000);
+            await showText("1", 1000);
+
+            // Teks Rayuan
+            await showText("You", 800);
+            await showText("Are", 800);
+            await showText("My", 800);
+            await showText("Best", 800);
+            await showText("Class Advisor", 1500);
+
+            // Teks Terakhir & Hati
+            // Kita memasukkan HTML Hati ke dalam div textElement
+            textElement.style.opacity = '0';
+            setTimeout(() => {
+                textElement.innerHTML = `
+                    <div style="font-size: 3rem; margin-bottom: 20px;">Love youu buuu</div>
+                    <div class="heart-shape" style="display:block; transform: scale(2);"></div>
+                `;
+                textElement.style.opacity = '1';
+            }, 500);
+        }
+
+        // Mulai
+        startAnimation();
+
+        // Agar canvas responsif saat layar diubah ukurannya
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+    </script>
+</body>
+</html>
